@@ -6,8 +6,13 @@ events; registered users can book tickets and manage cancellations; users with
 the `ADMIN` role can manage events and seat inventory.
 
 ## Project Overview & Features
-### Live link 
-link = https://event-ticket-booking-system-incubyt.vercel.app
+### Live link
+
+[Open the deployed app](https://event-ticket-booking-system-incubyt.vercel.app)
+
+The frontend uses client-side routes. Set the Vercel project’s Root Directory
+to `frontend/` so [`frontend/vercel.json`](./frontend/vercel.json) is applied;
+it rewrites direct requests and refreshes to `index.html`.
 
 ### User features
 
@@ -409,5 +414,6 @@ incorrect assumptions.
   application/process details, so it is not included pending review and
   redaction. The separate chat-history file is empty (0 bytes); add a reviewed,
   redacted export before assessment submission if required.
-- No deployed application URL is configured. Deployment is optional in the
-  assessment.
+- The Vercel project’s Root Directory must be `frontend/` for the SPA rewrite
+  in `frontend/vercel.json` to be applied. Redeploy after changing the setting
+  or configuration.
