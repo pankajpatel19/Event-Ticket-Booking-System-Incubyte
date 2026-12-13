@@ -28,6 +28,7 @@ export function AppLayout() {
           <Link to="/dashboard">
             {user?.role === "ADMIN" ? "Overview" : "My account"}
           </Link>
+          <Link to="/bookings">My bookings</Link>
           {user?.role === "ADMIN" && <Link to="/admin">Admin workspace</Link>}
         </nav>
         <div className="account-menu">

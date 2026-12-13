@@ -8,6 +8,7 @@ import { AuthProvider } from "./features/auth/auth.context";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { EventDetailsPage } from "./features/events/EventDetailsPage";
+import { MyBookingsPage } from "./features/bookings/MyBookingsPage";
 import { EventsLayout } from "./features/events/EventsLayout";
 import { EventsPage } from "./features/events/EventsPage";
 
@@ -26,6 +27,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/dashboard" element={<EventsPage />} />
+            <Route path="/bookings" element={<MyBookingsPage />} />
             <Route element={<RoleRoute role="ADMIN" />}>
               <Route path="/admin" element={<AdminWorkspacePage />} />
             </Route>
