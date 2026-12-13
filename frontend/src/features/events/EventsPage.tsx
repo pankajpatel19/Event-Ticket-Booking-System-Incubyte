@@ -1,10 +1,10 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { getUpcomingEvents, searchUpcomingEvents } from "./events.api";
+import { useUpcomingEvents } from "./hooks/useUpcomingEvents";
+import { useSearchEvents } from "./hooks/useSearchEvents";
 import { EventCard } from "./EventCard";
 import { EventSearchForm } from "./EventSearchForm";
-import type { EventFilters } from "./events.types";
+import type { EventFilters, EventItem } from "./events.types";
 
 const filterKeys = [
   "name",
@@ -25,24 +25,15 @@ function getFilters(searchParams: URLSearchParams): EventFilters {
   );
 }
 
-const EMPTY_EVENTS: Awaited<ReturnType<typeof getUpcomingEvents>> = [];
+const EMPTY_EVENTS: EventItem[] = [];
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchString = searchParams.toString();
   const filters = getFilters(new URLSearchParams(searchString));
   const hasFilters = filterKeys.some((key) => Boolean(filters[key]));
-  const upcomingQuery = useQuery({
-    queryKey: ["events", "upcoming"],
-    queryFn: getUpcomingEvents,
-    staleTime: 60_000,
-  });
-  const filteredQuery = useQuery({
-    queryKey: ["events", "search", filters],
-    queryFn: () => searchUpcomingEvents(filters),
-    enabled: hasFilters,
-    staleTime: 60_000,
-  });
+  const upcomingQuery = useUpcomingEvents();
+  const filteredQuery = useSearchEvents(filters, hasFilters);
 
   const activeQuery = hasFilters ? filteredQuery : upcomingQuery;
   const events = activeQuery.data ?? EMPTY_EVENTS;

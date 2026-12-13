@@ -1,15 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
-import { getUpcomingEvents } from "./events.api";
+import { useUpcomingEvents } from "./hooks/useUpcomingEvents";
 import { formatEventDate, formatPrice } from "./events.utils";
 
 export function EventDetailsPage() {
   const { id } = useParams();
-  const eventsQuery = useQuery({
-    queryKey: ["events", "upcoming"],
-    queryFn: getUpcomingEvents,
-    staleTime: 60_000,
-  });
+  const eventsQuery = useUpcomingEvents();
 
   if (eventsQuery.isPending) {
     return (

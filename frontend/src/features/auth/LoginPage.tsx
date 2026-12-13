@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { FormField } from "../../components/auth/FormField";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { getAuthErrorMessage } from "./auth-errors";
 import { useAuth } from "./use-auth";
-import { login } from "./auth.api";
+import { useLoginMutation } from "./hooks/useLoginMutation";
 
 type LocationState = { from?: string; registered?: boolean; email?: string };
 
@@ -17,12 +16,9 @@ export function LoginPage() {
   const [email, setEmail] = useState(state?.email ?? "");
   const [password, setPassword] = useState("");
   const [validationError, setValidationError] = useState("");
-  const mutation = useMutation({
-    mutationFn: login,
-    onSuccess: (response) => {
-      signIn(response);
-      navigate(state?.from ?? "/dashboard", { replace: true });
-    },
+  const mutation = useLoginMutation((response) => {
+    signIn(response);
+    navigate(state?.from ?? "/dashboard", { replace: true });
   });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

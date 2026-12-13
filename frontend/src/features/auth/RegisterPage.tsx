@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthLayout } from "../../components/auth/AuthLayout";
 import { FormField } from "../../components/auth/FormField";
 import { getAuthErrorMessage } from "./auth-errors";
-import { register } from "./auth.api";
+import { useRegisterMutation } from "./hooks/useRegisterMutation";
 
 export function RegisterPage() {
   const navigate = useNavigate();
@@ -12,14 +11,11 @@ export function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [validationError, setValidationError] = useState("");
-  const mutation = useMutation({
-    mutationFn: register,
-    onSuccess: (user) => {
-      navigate("/login", {
-        replace: true,
-        state: { registered: true, email: user.email },
-      });
-    },
+  const mutation = useRegisterMutation((user) => {
+    navigate("/login", {
+      replace: true,
+      state: { registered: true, email: user.email },
+    });
   });
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
