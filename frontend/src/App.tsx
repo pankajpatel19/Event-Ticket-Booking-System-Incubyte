@@ -7,6 +7,7 @@ import { AdminWorkspacePage } from "./features/auth/AdminWorkspacePage";
 import { AuthProvider } from "./features/auth/auth.context";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
+import { EventDetailsPage } from "./features/events/EventDetailsPage";
 import { EventsLayout } from "./features/events/EventsLayout";
 import { EventsPage } from "./features/events/EventsPage";
 
@@ -16,6 +17,7 @@ function App() {
       <Routes>
         <Route element={<EventsLayout />}>
           <Route path="/events" element={<EventsPage />} />
+          <Route path="/events/:id" element={<EventDetailsPage />} />
         </Route>
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<LoginPage />} />
