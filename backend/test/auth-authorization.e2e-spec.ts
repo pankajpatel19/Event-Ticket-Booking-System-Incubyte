@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
-import { UserRole } from '@prisma/client';
+import { UserRole } from '../src/generated/prisma/enums';
 import { hash } from 'bcrypt';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';

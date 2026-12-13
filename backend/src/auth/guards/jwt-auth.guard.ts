@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
-import { UserRole } from '@prisma/client';
+import { UserRole } from '../../generated/prisma/enums';
 import { Request } from 'express';
 import { AccessTokenPayload, AuthenticatedUser } from '../auth.types';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';

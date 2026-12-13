@@ -10,6 +10,7 @@ frontend/dist/
 backend/dist/
 backend/coverage/
 backend/.prisma/
+backend/src/generated/prisma/
 
 # Logs and temporary files
 *.log

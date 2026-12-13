@@ -1,6 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { UserRole } from '@prisma/client';
+import { UserRole } from '../src/generated/prisma/enums';
 import { compare, hash } from 'bcrypt';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';

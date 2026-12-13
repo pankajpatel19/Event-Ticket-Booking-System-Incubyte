@@ -20,10 +20,10 @@ prompts/   Unedited AI conversation exports required by the assessment
 
 1. Create a PostgreSQL database and user, then set the matching connection URL in `backend/.env` (copy `backend/.env.example` as a starting point). Replace the example JWT secret with a long random value.
 2. Copy `frontend/.env.example` to `frontend/.env` if the API URL differs from `http://localhost:3000/api`.
-3. In `backend/`, run `npm install`, `npm run db:generate`, then `npm run start:dev`.
+3. In `backend/`, run `npm install`, `npm run db:generate`, `npm run db:migrate`, then `npm run start:dev`.
 4. In `frontend/`, run `npm install` and `npm run dev`.
 
-The initial database schema contains only the PostgreSQL connection configuration. Domain models and application features are intentionally left for their implementation phases.
+The backend uses Prisma 7 with PostgreSQL. Prisma CLI reads `DATABASE_URL` from `backend/.env` through `backend/prisma.config.ts`; the generated Prisma client is kept under `backend/src/generated/prisma` and is not committed. The current schema defines the assessment's `User`, `Event`, and `Booking` models.
 
 ## Development commands
 
