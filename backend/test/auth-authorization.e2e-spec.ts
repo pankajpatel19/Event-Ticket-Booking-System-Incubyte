@@ -62,7 +62,7 @@ describe('Authentication and authorization (e2e)', () => {
 
   async function tokenFor(role: UserRole): Promise<string> {
     return jwtService.signAsync({
-      sub: 'user-id',
+      sub: '00000000-0000-4000-8000-000000000010',
       email: 'person@example.com',
       role,
     });
@@ -91,7 +91,10 @@ describe('Authentication and authorization (e2e)', () => {
     await request(app.getHttpServer())
       .get('/api/test/authorization/me')
       .set('Authorization', `Bearer ${userToken}`)
-      .expect(200, { id: 'user-id', role: 'USER' });
+      .expect(200, {
+        id: '00000000-0000-4000-8000-000000000010',
+        role: 'USER',
+      });
 
     await request(app.getHttpServer())
       .get('/api/test/authorization/admin')
@@ -117,7 +120,7 @@ describe('Authentication and authorization (e2e)', () => {
   it('accepts the access token returned by login on a protected route', async () => {
     const password = 'correct-horse-1';
     prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'user-id',
+      id: '00000000-0000-4000-8000-000000000010',
       email: 'person@example.com',
       passwordHash: await hash(password, 4),
       role: UserRole.USER,
@@ -132,6 +135,9 @@ describe('Authentication and authorization (e2e)', () => {
     await request(app.getHttpServer())
       .get('/api/test/authorization/me')
       .set('Authorization', `Bearer ${loginResponse.body.accessToken}`)
-      .expect(200, { id: 'user-id', role: 'USER' });
+      .expect(200, {
+        id: '00000000-0000-4000-8000-000000000010',
+        role: 'USER',
+      });
   });
 });

@@ -60,14 +60,14 @@ describe('JwtAuthGuard', () => {
   it('attaches a verified user to the request', async () => {
     request.headers.authorization = 'Bearer valid-token';
     jwtServiceMock.verifyAsync.mockResolvedValue({
-      sub: 'user-id',
+      sub: '00000000-0000-4000-8000-000000000010',
       email: 'person@example.com',
       role: UserRole.USER,
     });
 
     await expect(guard.canActivate(createContext())).resolves.toBe(true);
     expect(request.user).toEqual({
-      id: 'user-id',
+      id: '00000000-0000-4000-8000-000000000010',
       email: 'person@example.com',
       role: UserRole.USER,
     });
@@ -76,8 +76,21 @@ describe('JwtAuthGuard', () => {
   it('rejects tokens without the required identity and role claims', async () => {
     request.headers.authorization = 'Bearer malformed-claims';
     jwtServiceMock.verifyAsync.mockResolvedValue({
-      sub: 'user-id',
+      sub: '00000000-0000-4000-8000-000000000010',
       role: 'ROOT',
+    });
+
+    await expect(guard.canActivate(createContext())).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it('rejects a token subject that cannot identify a database user', async () => {
+    request.headers.authorization = 'Bearer invalid-user-id';
+    jwtServiceMock.verifyAsync.mockResolvedValue({
+      sub: 'not-a-uuid',
+      email: 'person@example.com',
+      role: UserRole.USER,
     });
 
     await expect(guard.canActivate(createContext())).rejects.toBeInstanceOf(

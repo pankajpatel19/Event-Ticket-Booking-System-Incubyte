@@ -7,6 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Reflector } from '@nestjs/core';
 import { UserRole } from '../../generated/prisma/enums';
+import { isUUID } from 'class-validator';
 import { Request } from 'express';
 import { AccessTokenPayload, AuthenticatedUser } from '../auth.types';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
@@ -43,7 +44,7 @@ export class JwtAuthGuard implements CanActivate {
       );
       if (
         typeof payload.sub !== 'string' ||
-        payload.sub.length === 0 ||
+        !isUUID(payload.sub) ||
         typeof payload.email !== 'string' ||
         !Object.values(UserRole).includes(payload.role)
       ) {

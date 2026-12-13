@@ -29,7 +29,7 @@ describe('AuthService', () => {
     (compare as jest.MockedFunction<typeof compare>).mockResolvedValue(true);
     jwtServiceMock.signAsync.mockResolvedValue('signed-access-token');
     prisma.user.create.mockResolvedValue({
-      id: 'user-id',
+      id: '00000000-0000-4000-8000-000000000010',
       email: 'person@example.com',
       role: UserRole.USER,
       createdAt,
@@ -49,7 +49,7 @@ describe('AuthService', () => {
         select: { id: true, email: true, role: true, createdAt: true },
       });
       expect(result).toEqual({
-        id: 'user-id',
+        id: '00000000-0000-4000-8000-000000000010',
         email: 'person@example.com',
         role: UserRole.USER,
         createdAt,
@@ -80,12 +80,35 @@ describe('AuthService', () => {
         }),
       ).rejects.toBeInstanceOf(ConflictException);
     });
+
+    it('rejects insecure bcrypt rounds outside the test environment', async () => {
+      const previousNodeEnv = process.env.NODE_ENV;
+      const previousRounds = process.env.BCRYPT_ROUNDS;
+      process.env.NODE_ENV = 'production';
+      process.env.BCRYPT_ROUNDS = '4';
+
+      try {
+        await expect(
+          authService.register({
+            email: 'person@example.com',
+            password: 'correct-horse-1',
+          }),
+        ).rejects.toThrow('BCRYPT_ROUNDS');
+        expect(hash).not.toHaveBeenCalled();
+        expect(prisma.user.create).not.toHaveBeenCalled();
+      } finally {
+        if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = previousNodeEnv;
+        if (previousRounds === undefined) delete process.env.BCRYPT_ROUNDS;
+        else process.env.BCRYPT_ROUNDS = previousRounds;
+      }
+    });
   });
 
   describe('login', () => {
     it('validates credentials and signs a token with the user identity and role', async () => {
       prisma.user.findUnique.mockResolvedValue({
-        id: 'user-id',
+        id: '00000000-0000-4000-8000-000000000010',
         email: 'person@example.com',
         passwordHash: 'bcrypt-hash',
         role: UserRole.USER,
@@ -110,7 +133,7 @@ describe('AuthService', () => {
       });
       expect(compare).toHaveBeenCalledWith('correct-horse-1', 'bcrypt-hash');
       expect(jwtServiceMock.signAsync).toHaveBeenCalledWith({
-        sub: 'user-id',
+        sub: '00000000-0000-4000-8000-000000000010',
         email: 'person@example.com',
         role: UserRole.USER,
       });
@@ -118,7 +141,7 @@ describe('AuthService', () => {
         accessToken: 'signed-access-token',
         tokenType: 'Bearer',
         user: {
-          id: 'user-id',
+          id: '00000000-0000-4000-8000-000000000010',
           email: 'person@example.com',
           role: UserRole.USER,
           createdAt,
@@ -129,7 +152,7 @@ describe('AuthService', () => {
 
     it('uses the same invalid-credentials error for unknown email and wrong password', async () => {
       prisma.user.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({
-        id: 'user-id',
+        id: '00000000-0000-4000-8000-000000000010',
         email: 'person@example.com',
         passwordHash: 'bcrypt-hash',
         role: UserRole.USER,

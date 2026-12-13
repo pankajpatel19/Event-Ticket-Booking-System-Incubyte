@@ -54,12 +54,15 @@ export class AuthService {
 
   private getBcryptRounds(): number {
     const configuredRounds = Number(process.env.BCRYPT_ROUNDS ?? 12);
+    const minimumRounds = process.env.NODE_ENV === 'test' ? 4 : 12;
     if (
       !Number.isInteger(configuredRounds) ||
-      configuredRounds < 4 ||
+      configuredRounds < minimumRounds ||
       configuredRounds > 31
     ) {
-      throw new Error('BCRYPT_ROUNDS must be an integer between 4 and 31');
+      throw new Error(
+        `BCRYPT_ROUNDS must be an integer between ${minimumRounds} and 31`,
+      );
     }
     return configuredRounds;
   }

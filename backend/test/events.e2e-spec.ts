@@ -49,7 +49,7 @@ describe('Public events API (e2e)', () => {
 
   async function tokenFor(role: UserRole): Promise<string> {
     return jwtService.signAsync({
-      sub: 'admin-id',
+      sub: '00000000-0000-4000-8000-000000000040',
       email: 'admin@example.com',
       role,
     });

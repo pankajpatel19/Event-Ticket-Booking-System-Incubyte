@@ -9,9 +9,9 @@ import { RolesGuard } from './guards/roles.guard';
   imports: [
     JwtModule.registerAsync({
       useFactory: () => {
-        const secret = process.env.JWT_SECRET;
-        if (!secret?.trim()) {
-          throw new Error('JWT_SECRET must be configured');
+        const secret = process.env.JWT_SECRET?.trim();
+        if (!secret || Buffer.byteLength(secret, 'utf8') < 32) {
+          throw new Error('JWT_SECRET must contain at least 32 bytes');
         }
 
         return {

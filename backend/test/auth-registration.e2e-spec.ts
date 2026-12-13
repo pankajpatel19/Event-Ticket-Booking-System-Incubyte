@@ -36,7 +36,7 @@ describe('Auth registration (e2e)', () => {
     prisma.user.findUnique.mockReset();
     prisma.user.create.mockImplementation(
       async ({ data }: { data: { email: string; passwordHash: string } }) => ({
-        id: 'user-id',
+        id: '00000000-0000-4000-8000-000000000010',
         email: data.email,
         role: UserRole.USER,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -55,7 +55,7 @@ describe('Auth registration (e2e)', () => {
       .expect(201);
 
     expect(response.body).toEqual({
-      id: 'user-id',
+      id: '00000000-0000-4000-8000-000000000010',
       email: 'person@example.com',
       role: 'USER',
       createdAt: '2026-01-01T00:00:00.000Z',
@@ -104,7 +104,7 @@ describe('Auth registration (e2e)', () => {
     const password = 'correct-horse-1';
     const passwordHash = await hash(password, 4);
     prisma.user.findUnique.mockResolvedValueOnce({
-      id: 'user-id',
+      id: '00000000-0000-4000-8000-000000000010',
       email: 'person@example.com',
       passwordHash,
       role: UserRole.USER,
@@ -121,7 +121,7 @@ describe('Auth registration (e2e)', () => {
     expect(typeof response.body.accessToken).toBe('string');
     expect(response.body.accessToken.length).toBeGreaterThan(20);
     expect(response.body.user).toEqual({
-      id: 'user-id',
+      id: '00000000-0000-4000-8000-000000000010',
       email: 'person@example.com',
       role: 'USER',
       createdAt: '2026-01-01T00:00:00.000Z',
