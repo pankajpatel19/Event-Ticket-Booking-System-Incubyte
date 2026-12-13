@@ -1,5 +1,12 @@
 export function getCorsOptions() {
+  const configuredOrigin = process.env.CORS_ORIGIN?.trim();
+  const origins = new Set(
+    [configuredOrigin, 'http://localhost:5173'].filter(
+      (origin): origin is string => Boolean(origin),
+    ),
+  );
+
   return {
-    origin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
+    origin: [...origins],
   };
 }

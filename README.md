@@ -291,16 +291,16 @@ API data.
 
 ## Environment Variables
 
-| Variable          | Location        | Purpose / default                                                             |
-| ----------------- | --------------- | ----------------------------------------------------------------------------- |
-| `DATABASE_URL`    | `backend/.env`  | Required PostgreSQL connection string.                                        |
-| `PORT`            | `backend/.env`  | API port; defaults to `3000`.                                                 |
-| `NODE_ENV`        | `backend/.env`  | Runtime environment; example is `development`.                                |
-| `FRONTEND_ORIGIN` | `backend/.env`  | Allowed CORS origin; example is `http://localhost:5173`.                      |
-| `JWT_SECRET`      | `backend/.env`  | Required signing secret of at least 32 bytes; replace the sample value.       |
-| `JWT_EXPIRES_IN`  | `backend/.env`  | JWT lifetime; defaults to `1h`.                                               |
-| `BCRYPT_ROUNDS`   | `backend/.env`  | bcrypt work factor; defaults to `12` and must be at least `12` outside tests. |
-| `VITE_API_URL`    | `frontend/.env` | API base URL; defaults to `http://localhost:3000/api`.                        |
+| Variable         | Location        | Purpose / default                                                               |
+| ---------------- | --------------- | ------------------------------------------------------------------------------- |
+| `DATABASE_URL`   | `backend/.env`  | Required PostgreSQL connection string.                                          |
+| `PORT`           | `backend/.env`  | API port; defaults to `3000`.                                                   |
+| `NODE_ENV`       | `backend/.env`  | Runtime environment; example is `development`.                                  |
+| `CORS_ORIGIN`    | `backend/.env`  | Optional additional allowed CORS origin; localhost Vite origin is also allowed. |
+| `JWT_SECRET`     | `backend/.env`  | Required signing secret of at least 32 bytes; replace the sample value.         |
+| `JWT_EXPIRES_IN` | `backend/.env`  | JWT lifetime; defaults to `1h`.                                                 |
+| `BCRYPT_ROUNDS`  | `backend/.env`  | bcrypt work factor; defaults to `12` and must be at least `12` outside tests.   |
+| `VITE_API_URL`   | `frontend/.env` | API base URL; defaults to `http://localhost:3000/api`.                          |
 
 `backend/.env.example`, `backend/.env.test.example`, and
 `frontend/.env.example` are templates. Do not commit populated `.env` files.
@@ -320,16 +320,16 @@ The latest verified results in this workspace were:
 
 | Check                             | Result                                              |
 | --------------------------------- | --------------------------------------------------- |
-| Backend unit tests with coverage  | 9 suites, 47 tests passed                           |
-| Backend HTTP/API tests            | 6 suites, 67 tests passed                           |
+| Backend unit tests with coverage  | 9 suites, 49 tests passed                           |
+| Backend HTTP/API tests            | 6 suites, 69 tests passed                           |
 | Frontend tests                    | 7 files, 25 tests passed                            |
 | Backend build and lint            | Passed                                              |
 | Frontend typecheck/build and lint | Passed                                              |
 | Backend Prettier check            | Passed                                              |
 | Frontend Prettier check           | Fails; Prettier reports 50 files needing formatting |
 
-Backend unit-test coverage was **59.31% lines**, **59.18% statements**,
-**57.30% branches**, and **57.81% functions**. The API tests use a Prisma test
+Backend unit-test coverage was **59.65% lines**, **59.49% statements**,
+**56.97% branches**, and **58.46% functions**. The API tests use a Prisma test
 double, so they verify HTTP behavior and transaction intent but are not
 PostgreSQL-backed integration or concurrency tests. Frontend coverage
 collection is not configured.
@@ -395,7 +395,7 @@ incorrect assumptions.
 - The screenshots show public event browsing, event details/booking selection,
   registration, and sign-in. They do not show authenticated user booking
   history or the admin dashboard.
-- Frontend coverage is not configured, backend unit line coverage is 59.31%,
+- Frontend coverage is not configured, backend unit line coverage is 59.65%,
   and the current frontend formatting check fails in 50 files.
 - The supplied Codex tool-history export contains local paths and personal
   application/process details, so it is not included pending review and

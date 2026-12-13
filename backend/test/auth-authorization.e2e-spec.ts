@@ -33,9 +33,12 @@ class AuthorizationTestController {
 describe('Authentication and authorization (e2e)', () => {
   let app: INestApplication;
   let jwtService: JwtService;
+  const configuredOrigin = 'https://tickets.example.com';
+  const previousCorsOrigin = process.env.CORS_ORIGIN;
   const prisma = { user: { create: jest.fn(), findUnique: jest.fn() } };
 
   beforeAll(async () => {
+    process.env.CORS_ORIGIN = configuredOrigin;
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [AuthorizationTestController],
@@ -56,6 +59,8 @@ describe('Authentication and authorization (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+    if (previousCorsOrigin === undefined) delete process.env.CORS_ORIGIN;
+    else process.env.CORS_ORIGIN = previousCorsOrigin;
   });
 
   beforeEach(() => {
@@ -74,7 +79,7 @@ describe('Authentication and authorization (e2e)', () => {
     await request(app.getHttpServer()).get('/api').expect(200);
   });
 
-  it('allows browser preflight requests from the configured frontend origin', async () => {
+  it('allows browser preflight requests from the Vite development origin', async () => {
     await request(app.getHttpServer())
       .options('/api/auth/login')
       .set('Origin', 'http://localhost:5173')
@@ -82,6 +87,27 @@ describe('Authentication and authorization (e2e)', () => {
       .set('Access-Control-Request-Headers', 'content-type')
       .expect(204)
       .expect('access-control-allow-origin', 'http://localhost:5173');
+  });
+
+  it('allows browser preflight requests from the configured CORS origin', async () => {
+    await request(app.getHttpServer())
+      .options('/api/auth/login')
+      .set('Origin', configuredOrigin)
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type')
+      .expect(204)
+      .expect('access-control-allow-origin', configuredOrigin);
+  });
+
+  it('does not grant CORS access to unconfigured origins', async () => {
+    const response = await request(app.getHttpServer())
+      .options('/api/auth/login')
+      .set('Origin', 'https://untrusted.example.com')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type')
+      .expect(204);
+
+    expect(response.headers['access-control-allow-origin']).toBeUndefined();
   });
 
   it('requires a valid bearer token for protected routes', async () => {
