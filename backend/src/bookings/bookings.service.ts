@@ -11,6 +11,25 @@ import { PrismaService } from '../prisma/prisma.service';
 export class BookingsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  findMine(userId: string) {
+    return this.prisma.booking.findMany({
+      where: { userId },
+      orderBy: { bookedAt: 'desc' },
+      include: {
+        event: {
+          select: {
+            id: true,
+            eventCode: true,
+            name: true,
+            venue: true,
+            category: true,
+            startsAt: true,
+          },
+        },
+      },
+    });
+  }
+
   book(eventId: string, userId: string, tickets: number) {
     return this.prisma.$transaction(
       async (transaction) => {
