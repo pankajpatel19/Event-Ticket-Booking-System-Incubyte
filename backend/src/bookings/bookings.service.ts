@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -28,6 +29,83 @@ export class BookingsService {
         },
       },
     });
+  }
+
+  cancel(bookingId: string, userId: string) {
+    return this.prisma.$transaction(
+      async (transaction) => {
+        const booking = await transaction.booking.findUnique({
+          where: { id: bookingId },
+          select: {
+            id: true,
+            userId: true,
+            eventId: true,
+            ticketCount: true,
+            status: true,
+            event: { select: { startsAt: true } },
+          },
+        });
+        if (!booking) {
+          throw new NotFoundException('Booking not found');
+        }
+        if (booking.userId !== userId) {
+          throw new ForbiddenException('You can only cancel your own bookings');
+        }
+        if (booking.status !== BookingStatus.CONFIRMED) {
+          throw new ConflictException('Booking has already been cancelled');
+        }
+        if (booking.event.startsAt <= new Date()) {
+          throw new ConflictException(
+            'A booking cannot be cancelled after the event has started',
+          );
+        }
+
+        const cancelledAt = new Date();
+        const cancellation = await transaction.booking.updateMany({
+          where: {
+            id: bookingId,
+            userId,
+            status: BookingStatus.CONFIRMED,
+          },
+          data: {
+            status: BookingStatus.CANCELLED,
+            cancelledAt,
+          },
+        });
+        if (cancellation.count !== 1) {
+          throw new ConflictException('Booking has already been cancelled');
+        }
+
+        const seatRestoration = await transaction.event.updateMany({
+          where: {
+            id: booking.eventId,
+            startsAt: { gt: new Date() },
+            seatsAvailable: { lte: 2147483647 - booking.ticketCount },
+          },
+          data: { seatsAvailable: { increment: booking.ticketCount } },
+        });
+        if (seatRestoration.count !== 1) {
+          const event = await transaction.event.findUnique({
+            where: { id: booking.eventId },
+            select: { startsAt: true },
+          });
+          if (!event) {
+            throw new NotFoundException('Event not found');
+          }
+          if (event.startsAt <= new Date()) {
+            throw new ConflictException(
+              'A booking cannot be cancelled after the event has started',
+            );
+          }
+          throw new ConflictException(
+            'Restoring these seats would exceed the maximum seat count',
+          );
+        }
+
+        return transaction.booking.findUnique({ where: { id: bookingId } });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
   }
 
   book(eventId: string, userId: string, tickets: number) {
