@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { EventsService } from './events.service';
 import { SearchEventsDto } from './dto/search-events.dto';
+import { EventDto } from './dto/event.dto';
 
 describe('EventsService public browsing', () => {
   const prisma = {
@@ -13,6 +14,8 @@ describe('EventsService public browsing', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       updateMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
     },
   };
   let service: EventsService;
@@ -20,8 +23,20 @@ describe('EventsService public browsing', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.event.findMany.mockResolvedValue([]);
+    prisma.event.create.mockResolvedValue({ id: 'event-id' });
+    prisma.event.update.mockResolvedValue({ id: 'event-id' });
     service = new EventsService(prisma as unknown as PrismaService);
   });
+
+  const eventInput: EventDto = {
+    eventCode: 'EVT-1',
+    name: 'Jazz Night',
+    venue: 'Main Hall',
+    category: 'concert',
+    startsAt: '2027-03-10T19:30:00.000Z',
+    ticketPrice: 25.5,
+    seatsAvailable: 20,
+  };
 
   it('lists only active future events ordered by start time', async () => {
     await service.findUpcoming();
@@ -117,6 +132,61 @@ describe('EventsService public browsing', () => {
 
     await expect(service.addSeats('event-id', 5)).rejects.toThrow(
       ConflictException,
+    );
+  });
+
+  it('creates an event with a parsed timestamp', async () => {
+    await service.create(eventInput);
+
+    expect(prisma.event.create).toHaveBeenCalledWith({
+      data: { ...eventInput, startsAt: new Date(eventInput.startsAt) },
+    });
+  });
+
+  it('maps event code uniqueness errors to conflicts', async () => {
+    prisma.event.create.mockRejectedValue({ code: 'P2002' });
+
+    await expect(service.create(eventInput)).rejects.toThrow(ConflictException);
+  });
+
+  it('updates only active events and maps missing events and duplicate codes', async () => {
+    await service.update('event-id', eventInput);
+    expect(prisma.event.update).toHaveBeenCalledWith({
+      where: { id: 'event-id', deletedAt: null },
+      data: { ...eventInput, startsAt: new Date(eventInput.startsAt) },
+    });
+
+    prisma.event.update.mockRejectedValueOnce({ code: 'P2025' });
+    await expect(service.update('missing-id', eventInput)).rejects.toThrow(
+      NotFoundException,
+    );
+
+    prisma.event.update.mockRejectedValueOnce({ code: 'P2002' });
+    await expect(service.update('event-id', eventInput)).rejects.toThrow(
+      ConflictException,
+    );
+  });
+
+  it('soft-deletes an active event and rejects missing events', async () => {
+    prisma.event.updateMany.mockResolvedValue({ count: 1 });
+    await expect(service.delete('event-id')).resolves.toBeUndefined();
+    expect(prisma.event.updateMany).toHaveBeenCalledWith({
+      where: { id: 'event-id', deletedAt: null },
+      data: { deletedAt: expect.any(Date) },
+    });
+
+    prisma.event.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.delete('missing-id')).rejects.toThrow(
+      NotFoundException,
+    );
+  });
+
+  it('returns not found if an event is deleted before seats are read back', async () => {
+    prisma.event.updateMany.mockResolvedValue({ count: 1 });
+    prisma.event.findFirst.mockResolvedValue(null);
+
+    await expect(service.addSeats('event-id', 5)).rejects.toThrow(
+      NotFoundException,
     );
   });
 });

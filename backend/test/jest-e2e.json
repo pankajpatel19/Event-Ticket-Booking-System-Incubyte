@@ -3,6 +3,11 @@
   "rootDir": "..",
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
+  "collectCoverageFrom": [
+    "src/**/*.(t|j)s",
+    "!src/generated/**",
+    "!src/**/*.spec.ts"
+  ],
   "setupFiles": ["<rootDir>/test/jest.setup.ts"],
   "transform": {
     "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "<rootDir>/tsconfig.json" }]
