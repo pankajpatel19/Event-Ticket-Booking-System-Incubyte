@@ -30,13 +30,19 @@ These are screenshots of the running local application and its demo event data.
 They show the public event listing, event details and ticket selection, and
 the registration and sign-in pages.
 
+![Registration page](docs/screenshots/registration.png)
+
+![Sign-in page](docs/screenshots/login.png)
+
 ![Upcoming events and event search](docs/screenshots/events.png)
 
 ![Event details and ticket selection](docs/screenshots/event-details.png)
 
-![Sign-in page](docs/screenshots/login.png)
+![Event creation](docs/screenshots/create-event.png)
 
-![Registration page](docs/screenshots/registration.png)
+![Event booking](docs/screenshots/event-booking.png)
+
+![Admin-workflow](docs/screenshots/admin-workflow.png)
 
 ## Technology Stack
 
