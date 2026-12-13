@@ -6,6 +6,8 @@ events; registered users can book tickets and manage cancellations; users with
 the `ADMIN` role can manage events and seat inventory.
 
 ## Project Overview & Features
+### Live link 
+link = https://event-ticket-booking-system-incubyt.vercel.app
 
 ### User features
 
