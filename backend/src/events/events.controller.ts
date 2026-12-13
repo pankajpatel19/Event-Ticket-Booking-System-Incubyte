@@ -14,6 +14,7 @@ import {
 import { UserRole } from '../generated/prisma/enums';
 import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { AddSeatsDto } from './dto/add-seats.dto';
 import { EventDto } from './dto/event.dto';
 import { SearchEventsDto } from './dto/search-events.dto';
 import { EventsService } from './events.service';
@@ -52,5 +53,12 @@ export class EventsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.eventsService.delete(id);
+  }
+
+  @Post(':id/add-seats')
+  @Roles(UserRole.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  addSeats(@Param('id', ParseUUIDPipe) id: string, @Body() input: AddSeatsDto) {
+    return this.eventsService.addSeats(id, input.seats);
   }
 }

@@ -1,10 +1,20 @@
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EventsService } from './events.service';
 import { SearchEventsDto } from './dto/search-events.dto';
 
 describe('EventsService public browsing', () => {
-  const prisma = { event: { findMany: jest.fn() } };
+  const prisma = {
+    event: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      updateMany: jest.fn(),
+    },
+  };
   let service: EventsService;
 
   beforeEach(() => {
@@ -70,5 +80,43 @@ describe('EventsService public browsing', () => {
       service.searchUpcoming({ minPrice: 100, maxPrice: 20 }),
     ).rejects.toThrow(BadRequestException);
     expect(prisma.event.findMany).not.toHaveBeenCalled();
+  });
+
+  it('adds seats using an atomic increment bounded by the database integer limit', async () => {
+    const event = { id: 'event-id', seatsAvailable: 25 };
+    prisma.event.updateMany.mockResolvedValue({ count: 1 });
+    prisma.event.findFirst.mockResolvedValue(event);
+
+    await expect(service.addSeats('event-id', 5)).resolves.toBe(event);
+
+    expect(prisma.event.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'event-id',
+        deletedAt: null,
+        seatsAvailable: { lte: 2147483642 },
+      },
+      data: { seatsAvailable: { increment: 5 } },
+    });
+    expect(prisma.event.findFirst).toHaveBeenCalledWith({
+      where: { id: 'event-id', deletedAt: null },
+    });
+  });
+
+  it('returns not found when the event is missing or deleted', async () => {
+    prisma.event.updateMany.mockResolvedValue({ count: 0 });
+    prisma.event.findFirst.mockResolvedValue(null);
+
+    await expect(service.addSeats('event-id', 5)).rejects.toThrow(
+      NotFoundException,
+    );
+  });
+
+  it('rejects an increment that exceeds the maximum database seat count', async () => {
+    prisma.event.updateMany.mockResolvedValue({ count: 0 });
+    prisma.event.findFirst.mockResolvedValue({ id: 'event-id' });
+
+    await expect(service.addSeats('event-id', 5)).rejects.toThrow(
+      ConflictException,
+    );
   });
 });

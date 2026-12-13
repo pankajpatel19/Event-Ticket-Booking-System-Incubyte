@@ -117,6 +117,38 @@ export class EventsService {
     }
   }
 
+  async addSeats(id: string, seats: number) {
+    const result = await this.prisma.event.updateMany({
+      where: {
+        id,
+        deletedAt: null,
+        seatsAvailable: { lte: 2147483647 - seats },
+      },
+      data: { seatsAvailable: { increment: seats } },
+    });
+
+    if (result.count === 0) {
+      const event = await this.prisma.event.findFirst({
+        where: { id, deletedAt: null },
+        select: { id: true },
+      });
+      if (!event) {
+        throw new NotFoundException('Event not found');
+      }
+      throw new ConflictException(
+        'Adding these seats would exceed the maximum seat count',
+      );
+    }
+
+    const event = await this.prisma.event.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!event) {
+      throw new NotFoundException('Event not found');
+    }
+    return event;
+  }
+
   private eventData(input: EventDto) {
     return {
       ...input,

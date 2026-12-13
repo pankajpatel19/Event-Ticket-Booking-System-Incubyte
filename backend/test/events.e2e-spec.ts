@@ -302,4 +302,98 @@ describe('Public events API (e2e)', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(404);
   });
+
+  it('allows only an admin to add seats and returns the updated event', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    const userToken = await tokenFor(UserRole.USER);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.updateMany.mockResolvedValue({ count: 1 });
+    prisma.event.findFirst.mockResolvedValue({
+      ...eventRecord,
+      seatsAvailable: 25,
+    });
+
+    await request(app.getHttpServer())
+      .post('/api/events/00000000-0000-4000-8000-000000000001/add-seats')
+      .send({ seats: 5 })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/api/events/00000000-0000-4000-8000-000000000001/add-seats')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ seats: 5 })
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .post('/api/events/00000000-0000-4000-8000-000000000001/add-seats')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats: 5 })
+      .expect(200, {
+        ...eventRecord,
+        startsAt: eventRecord.startsAt.toISOString(),
+        createdAt: eventRecord.createdAt.toISOString(),
+        updatedAt: eventRecord.updatedAt.toISOString(),
+        seatsAvailable: 25,
+      });
+
+    expect(prisma.event.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: '00000000-0000-4000-8000-000000000001',
+        deletedAt: null,
+        seatsAvailable: { lte: 2147483642 },
+      },
+      data: { seatsAvailable: { increment: 5 } },
+    });
+    expect(prisma.event.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: '00000000-0000-4000-8000-000000000001',
+        deletedAt: null,
+      },
+    });
+  });
+
+  it.each([
+    ['zero', 0],
+    ['a negative count', -1],
+    ['a fractional count', 1.5],
+    ['a count above the database integer limit', 2147483648],
+    ['a non-numeric count', 'many'],
+    ['a null count', null],
+  ])('rejects adding seats with %s', async (_description, seats) => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+
+    await request(app.getHttpServer())
+      .post('/api/events/00000000-0000-4000-8000-000000000001/add-seats')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats })
+      .expect(400);
+
+    expect(prisma.event.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('returns not found when adding seats to an unknown or deleted event', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.updateMany.mockResolvedValue({ count: 0 });
+    prisma.event.findFirst.mockResolvedValue(null);
+
+    await request(app.getHttpServer())
+      .post('/api/events/00000000-0000-4000-8000-000000000001/add-seats')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats: 5 })
+      .expect(404);
+  });
+
+  it('rejects an atomic seat increment that would overflow the database integer', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.updateMany.mockResolvedValue({ count: 0 });
+    prisma.event.findFirst.mockResolvedValue({ ...eventRecord });
+
+    await request(app.getHttpServer())
+      .post('/api/events/00000000-0000-4000-8000-000000000001/add-seats')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats: 5 })
+      .expect(409);
+  });
 });
