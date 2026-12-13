@@ -14,6 +14,7 @@ import { AuthenticatedUser } from '../src/auth/auth.types';
 import { CurrentUser } from '../src/auth/decorators/current-user.decorator';
 import { Roles } from '../src/auth/decorators/roles.decorator';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { getCorsOptions } from '../src/cors.config';
 
 @Controller('test/authorization')
 class AuthorizationTestController {
@@ -45,6 +46,7 @@ describe('Authentication and authorization (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
+    app.enableCors(getCorsOptions());
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true }),
     );
@@ -70,6 +72,16 @@ describe('Authentication and authorization (e2e)', () => {
 
   it('keeps the health route public', async () => {
     await request(app.getHttpServer()).get('/api').expect(200);
+  });
+
+  it('allows browser preflight requests from the configured frontend origin', async () => {
+    await request(app.getHttpServer())
+      .options('/api/auth/login')
+      .set('Origin', 'http://localhost:5173')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type')
+      .expect(204)
+      .expect('access-control-allow-origin', 'http://localhost:5173');
   });
 
   it('requires a valid bearer token for protected routes', async () => {
