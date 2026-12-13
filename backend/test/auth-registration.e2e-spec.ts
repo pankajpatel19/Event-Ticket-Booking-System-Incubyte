@@ -1,7 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { UserRole } from '@prisma/client';
-import { compare } from 'bcrypt';
+import { compare, hash } from 'bcrypt';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -11,6 +11,7 @@ describe('Auth registration (e2e)', () => {
   const prisma = {
     user: {
       create: jest.fn(),
+      findUnique: jest.fn(),
     },
   };
 
@@ -32,6 +33,7 @@ describe('Auth registration (e2e)', () => {
 
   beforeEach(() => {
     prisma.user.create.mockReset();
+    prisma.user.findUnique.mockReset();
     prisma.user.create.mockImplementation(
       async ({ data }: { data: { email: string; passwordHash: string } }) => ({
         id: 'user-id',
@@ -96,5 +98,43 @@ describe('Auth registration (e2e)', () => {
 
     expect(response.body.role).toBe(UserRole.USER);
     expect(prisma.user.create.mock.calls[0][0].data).not.toHaveProperty('role');
+  });
+
+  it('returns a bearer JWT for valid login credentials', async () => {
+    const password = 'correct-horse-1';
+    const passwordHash = await hash(password, 4);
+    prisma.user.findUnique.mockResolvedValueOnce({
+      id: 'user-id',
+      email: 'person@example.com',
+      passwordHash,
+      role: UserRole.USER,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+
+    const response = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'person@example.com', password })
+      .expect(200);
+
+    expect(response.body.tokenType).toBe('Bearer');
+    expect(typeof response.body.accessToken).toBe('string');
+    expect(response.body.accessToken.length).toBeGreaterThan(20);
+    expect(response.body.user).toEqual({
+      id: 'user-id',
+      email: 'person@example.com',
+      role: 'USER',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    expect(response.body.user).not.toHaveProperty('passwordHash');
+  });
+
+  it('rejects invalid credentials without distinguishing unknown accounts', async () => {
+    prisma.user.findUnique.mockResolvedValueOnce(null);
+
+    await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'missing@example.com', password: 'correct-horse-1' })
+      .expect(401);
   });
 });
