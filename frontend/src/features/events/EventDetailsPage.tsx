@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { useUpcomingEvents } from "./hooks/useUpcomingEvents";
 import { formatEventDate, formatPrice } from "./events.utils";
+import { BookingPanel } from "../bookings/BookingPanel";
 
 export function EventDetailsPage() {
   const { id } = useParams();
@@ -112,6 +113,7 @@ export function EventDetailsPage() {
           <Link to="/events">Explore more events</Link>
         </div>
       </article>
+      <BookingPanel event={event} />
     </main>
   );
 }

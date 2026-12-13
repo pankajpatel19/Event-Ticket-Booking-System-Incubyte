@@ -5,6 +5,7 @@ import type { AxiosResponse } from "axios";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "../../lib/api-client";
+import { AuthProvider } from "../auth/auth.context";
 import { EventDetailsPage } from "./EventDetailsPage";
 
 const event = {
@@ -24,11 +25,13 @@ function renderDetails(eventId = "event-1") {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[`/events/${eventId}`]}>
-        <Routes>
-          <Route path="/events/:id" element={<EventDetailsPage />} />
-        </Routes>
-      </MemoryRouter>
+      <AuthProvider>
+        <MemoryRouter initialEntries={[`/events/${eventId}`]}>
+          <Routes>
+            <Route path="/events/:id" element={<EventDetailsPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
     </QueryClientProvider>,
   );
 }
@@ -49,7 +52,7 @@ describe("event details page", () => {
     expect(screen.getByText("The Green Room")).toBeInTheDocument();
     expect(screen.getByText("Music")).toBeInTheDocument();
     expect(screen.getByText("17 seats available")).toBeInTheDocument();
-    expect(screen.getByText("125.50")).toBeInTheDocument();
+    expect(screen.getAllByText("125.50")).toHaveLength(2);
     expect(get).toHaveBeenCalledWith("/events");
   });
 
