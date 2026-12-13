@@ -56,6 +56,10 @@ describe('Authentication and authorization (e2e)', () => {
     await app.close();
   });
 
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   async function tokenFor(role: UserRole): Promise<string> {
     return jwtService.signAsync({
       sub: 'user-id',
@@ -82,6 +86,7 @@ describe('Authentication and authorization (e2e)', () => {
   it('attaches the authenticated user and enforces admin-only access', async () => {
     const userToken = await tokenFor(UserRole.USER);
     const adminToken = await tokenFor(UserRole.ADMIN);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
 
     await request(app.getHttpServer())
       .get('/api/test/authorization/me')
@@ -97,6 +102,16 @@ describe('Authentication and authorization (e2e)', () => {
       .get('/api/test/authorization/admin')
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200, { allowed: true });
+  });
+
+  it('denies admin access when the database role no longer matches the token', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.USER });
+
+    await request(app.getHttpServer())
+      .get('/api/test/authorization/admin')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(403);
   });
 
   it('accepts the access token returned by login on a protected route', async () => {
