@@ -1,0 +1,59 @@
+# Event Ticket Booking System
+
+Assessment project for the Incubyte Software Craftsperson Apprenticeship. This repository is initialized with a React + TypeScript frontend and a NestJS + TypeScript backend. Application features will be added in later implementation phases.
+
+## Prerequisites
+
+- Node.js 20.19+ and npm
+- Docker Desktop (for the local PostgreSQL container)
+
+## Project layout
+
+```text
+frontend/  React, Vite, Tailwind CSS, React Router, TanStack Query, Axios
+backend/   NestJS, Prisma, PostgreSQL configuration, Jest
+docs/      Project documentation
+prompts/   Unedited AI conversation exports required by the assessment
+```
+
+## Local setup
+
+1. Copy `backend/.env.example` to `backend/.env` and replace the JWT secret with a long random value.
+2. Copy `frontend/.env.example` to `frontend/.env` if the API URL differs from `http://localhost:3000/api`.
+3. From the repository root, start PostgreSQL with `docker compose up -d postgres`.
+4. In `backend/`, run `npm install`, `npm run db:generate`, then `npm run start:dev`.
+5. In `frontend/`, run `npm install` and `npm run dev`.
+
+The initial database schema contains only the PostgreSQL connection configuration. Domain models and application features are intentionally left for their implementation phases.
+
+## Development commands
+
+Backend (run from `backend/`):
+
+```sh
+npm run start:dev
+npm test
+npm run test:e2e
+npm run build
+npm run lint
+npm run db:generate
+npm run db:migrate
+```
+
+Frontend (run from `frontend/`):
+
+```sh
+npm run dev
+npm run build
+npm run lint
+```
+
+The e2e suite and backend startup require PostgreSQL to be running. For e2e tests, copy `.env.test.example` to `.env.test` and prepare the test database before running the suite.
+
+## Git workflow
+
+The initial commit is created on `main`; `develop` is created immediately after it. Create feature branches from `develop` when their implementation phase begins. Merge tested work back into `develop` and merge `develop` into `main` only after final verification.
+
+## Assessment deliverables
+
+Add final application screenshots, a test report, and the required detailed `My AI Usage` section before submission. Keep each assessment AI chat in `prompts/` as a complete, unedited export or transcript; redact credentials and personal data as permitted by the assessment.
