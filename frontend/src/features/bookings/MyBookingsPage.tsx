@@ -51,11 +51,14 @@ export function MyBookingsPage() {
     <section className="bookings-page">
       <header className="bookings-page-header">
         <div>
-          <p className="eyebrow">Your plans</p>
-          <h1>My Bookings</h1>
+          <p className="eyebrow">YOUR PLANS</p>
+          <h1>My bookings</h1>
+          <p className="bookings-page-lede">
+            Your tickets, event details, and booking updates in one place.
+          </p>
         </div>
         <Link className="filter-submit" to="/events">
-          Explore events
+          <span aria-hidden="true">＋</span> Find an event
         </Link>
       </header>
 
@@ -67,10 +70,17 @@ export function MyBookingsPage() {
 
       {bookingsQuery.data.length === 0 ? (
         <div className="events-message events-empty">
+          <span className="bookings-empty-mark" aria-hidden="true">
+            ✳
+          </span>
+          <p className="eyebrow">A little inspiration</p>
           <h2>No bookings yet</h2>
-          <p>When you book tickets, they’ll appear here.</p>
+          <p>
+            Your next great night out is waiting. Book an event and your tickets
+            will show up here.
+          </p>
           <Link className="filter-submit" to="/events">
-            Find an event
+            Browse upcoming events <span aria-hidden="true">→</span>
           </Link>
         </div>
       ) : (

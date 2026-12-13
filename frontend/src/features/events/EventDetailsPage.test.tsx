@@ -52,7 +52,7 @@ describe("event details page", () => {
     expect(screen.getByText("The Green Room")).toBeInTheDocument();
     expect(screen.getByText("Music")).toBeInTheDocument();
     expect(screen.getByText("17 seats available")).toBeInTheDocument();
-    expect(screen.getAllByText("125.50")).toHaveLength(2);
+    expect(screen.getAllByText("125.50")).toHaveLength(4);
     expect(get).toHaveBeenCalledWith("/events");
   });
 

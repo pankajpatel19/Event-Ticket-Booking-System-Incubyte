@@ -82,11 +82,11 @@ describe("event booking panel", () => {
     });
     expect(quantity).toHaveValue(1);
     expect(screen.getByText("Estimated total")).toBeInTheDocument();
-    expect(screen.getByText("125.50")).toBeInTheDocument();
+    expect(screen.getAllByText("125.50")).toHaveLength(3);
 
     await user.clear(quantity);
     await user.type(quantity, "3");
-    expect(screen.getByText("376.50")).toBeInTheDocument();
+    expect(screen.getAllByText("376.50")).toHaveLength(2);
   });
 
   it("requires sign-in before booking", () => {
@@ -114,12 +114,12 @@ describe("event booking panel", () => {
     });
     await user.clear(quantity);
     await user.type(quantity, "2");
-    await user.click(screen.getByRole("button", { name: /book tickets/i }));
+    await user.click(screen.getByRole("button", { name: /continue to book/i }));
 
     expect(post).toHaveBeenCalledWith("/events/event-1/book", { tickets: 2 });
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Booking confirmed",
+      "Total 251.00",
     );
-    expect(screen.getByText("251.00")).toBeInTheDocument();
+    expect(screen.getAllByText("251.00")).toHaveLength(2);
   });
 });

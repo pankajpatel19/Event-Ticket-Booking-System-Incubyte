@@ -38,6 +38,11 @@ function localDateTime(value: string) {
   return local.toISOString().slice(0, 16);
 }
 
+function minimumEventStart() {
+  const nextMinute = Math.floor(Date.now() / 60_000) + 1;
+  return localDateTime(new Date(nextMinute * 60_000).toISOString());
+}
+
 function eventFormValue(event?: EventItem | null): EventFormState {
   if (!event) return emptyForm;
   return {
@@ -67,18 +72,19 @@ function EventEditor({
   event,
   pending,
   error,
+  minStart,
   onClose,
   onSave,
 }: {
   event: EventItem | null;
   pending: boolean;
   error: unknown;
+  minStart: string;
   onClose: () => void;
   onSave: (input: EventMutationInput) => void;
 }) {
   const [form, setForm] = useState(() => eventFormValue(event));
   const [validationError, setValidationError] = useState("");
-  const minStart = localDateTime(new Date().toISOString());
 
   function change(field: keyof EventFormState, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -237,6 +243,7 @@ export function AdminDashboardPage() {
   const addSeats = useAddEventSeats();
   const [mode, setMode] = useState<DialogMode | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const [minStart, setMinStart] = useState("");
   const [seats, setSeats] = useState("");
   const [seatError, setSeatError] = useState("");
   const [seatMutationError, setSeatMutationError] = useState<unknown>(null);
@@ -310,6 +317,7 @@ export function AdminDashboardPage() {
           onClick={() => {
             createEvent.reset();
             updateEvent.reset();
+            setMinStart(minimumEventStart());
             setMode("create");
             setSelectedEvent(null);
           }}
@@ -362,6 +370,7 @@ export function AdminDashboardPage() {
                   onClick={() => {
                     updateEvent.reset();
                     setSelectedEvent(event);
+                    setMinStart(minimumEventStart());
                     setMode("edit");
                   }}
                 >
@@ -403,6 +412,7 @@ export function AdminDashboardPage() {
           event={mode === "edit" ? selectedEvent : null}
           pending={activeMutation.isPending}
           error={activeMutation.error}
+          minStart={minStart}
           onClose={closeDialog}
           onSave={submitEvent}
         />

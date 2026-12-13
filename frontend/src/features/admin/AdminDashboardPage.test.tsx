@@ -67,6 +67,25 @@ function renderPage() {
 describe("admin event dashboard", () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it("sets the minimum event time to a selectable future minute", async () => {
+    const now = new Date(2026, 11, 13, 18, 1, 30).getTime();
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    vi.spyOn(apiClient, "get").mockResolvedValue({
+      data: [event],
+    } as AxiosResponse);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(
+      screen.getByRole("button", { name: "Start admin session" }),
+    );
+    await user.click(screen.getByRole("button", { name: /create event/i }));
+
+    const startsAt = screen.getByLabelText("Starts at");
+    expect(
+      new Date(startsAt.getAttribute("min") ?? "").getTime(),
+    ).toBeGreaterThan(now);
+  });
+
   it("loads events and creates an event using the event API contract", async () => {
     const post = vi
       .spyOn(apiClient, "post")
