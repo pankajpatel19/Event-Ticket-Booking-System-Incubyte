@@ -1,5 +1,11 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { GuestRoute } from "./components/auth/GuestRoute";
+import { ProtectedRoute } from "./components/auth/ProtectedRoute";
+import { RoleRoute } from "./components/auth/RoleRoute";
+import { AppLayout } from "./components/layout/AppLayout";
+import { AdminWorkspacePage } from "./features/auth/AdminWorkspacePage";
 import { AuthProvider } from "./features/auth/auth.context";
+import { DashboardPage } from "./features/auth/DashboardPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
 
@@ -7,22 +13,20 @@ function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route
-          path="*"
-          element={
-            <main className="mx-auto max-w-5xl px-6 py-12">
-              <section className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-                <h1 className="text-3xl font-semibold">Project initialized</h1>
-                <p className="mt-3 text-slate-600">
-                  Your account tools are ready. Event and booking pages will
-                  follow.
-                </p>
-              </section>
-            </main>
-          }
-        />
+        <Route element={<GuestRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route element={<RoleRoute role="ADMIN" />}>
+              <Route path="/admin" element={<AdminWorkspacePage />} />
+            </Route>
+          </Route>
+        </Route>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AuthProvider>
   );
