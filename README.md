@@ -5,7 +5,7 @@ Assessment project for the Incubyte Software Craftsperson Apprenticeship. This r
 ## Prerequisites
 
 - Node.js 20.19+ and npm
-- Docker Desktop (for the local PostgreSQL container)
+- A local PostgreSQL server, installed and running separately
 
 ## Project layout
 
@@ -18,11 +18,10 @@ prompts/   Unedited AI conversation exports required by the assessment
 
 ## Local setup
 
-1. Copy `backend/.env.example` to `backend/.env` and replace the JWT secret with a long random value.
+1. Create a PostgreSQL database and user, then set the matching connection URL in `backend/.env` (copy `backend/.env.example` as a starting point). Replace the example JWT secret with a long random value.
 2. Copy `frontend/.env.example` to `frontend/.env` if the API URL differs from `http://localhost:3000/api`.
-3. From the repository root, start PostgreSQL with `docker compose up -d postgres`.
-4. In `backend/`, run `npm install`, `npm run db:generate`, then `npm run start:dev`.
-5. In `frontend/`, run `npm install` and `npm run dev`.
+3. In `backend/`, run `npm install`, `npm run db:generate`, then `npm run start:dev`.
+4. In `frontend/`, run `npm install` and `npm run dev`.
 
 The initial database schema contains only the PostgreSQL connection configuration. Domain models and application features are intentionally left for their implementation phases.
 
