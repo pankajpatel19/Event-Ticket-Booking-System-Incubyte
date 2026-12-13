@@ -5,27 +5,31 @@ import { RoleRoute } from "./components/auth/RoleRoute";
 import { AppLayout } from "./components/layout/AppLayout";
 import { AdminWorkspacePage } from "./features/auth/AdminWorkspacePage";
 import { AuthProvider } from "./features/auth/auth.context";
-import { DashboardPage } from "./features/auth/DashboardPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
+import { EventsLayout } from "./features/events/EventsLayout";
+import { EventsPage } from "./features/events/EventsPage";
 
 function App() {
   return (
     <AuthProvider>
       <Routes>
+        <Route element={<EventsLayout />}>
+          <Route path="/events" element={<EventsPage />} />
+        </Route>
         <Route element={<GuestRoute />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<EventsPage />} />
             <Route element={<RoleRoute role="ADMIN" />}>
               <Route path="/admin" element={<AdminWorkspacePage />} />
             </Route>
           </Route>
         </Route>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to="/events" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AuthProvider>

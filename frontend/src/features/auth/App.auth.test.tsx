@@ -91,6 +91,9 @@ describe("frontend authentication flows", () => {
 
   it("logs a USER in and shows guest navigation without admin routes", async () => {
     const user = userEvent.setup();
+    const get = vi.spyOn(apiClient, "get").mockResolvedValue({
+      data: [],
+    } as AxiosResponse);
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({
       data: loginResponse("USER"),
     } as AxiosResponse<LoginResponse>);
@@ -104,7 +107,9 @@ describe("frontend authentication flows", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Welcome to Gather." }),
+      await screen.findByRole("heading", {
+        name: "Find your next favorite thing.",
+      }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "My account" }),
@@ -117,6 +122,7 @@ describe("frontend authentication flows", () => {
       password: "ticket-pass-123",
     });
 
+    get.mockRestore();
     let authorizationHeader: unknown;
     const adapter: AxiosAdapter = async (config) => {
       authorizationHeader = config.headers.get("Authorization");
@@ -129,6 +135,7 @@ describe("frontend authentication flows", () => {
 
   it("restricts admin routes and navigation to ADMIN, then logs out", async () => {
     const user = userEvent.setup();
+    vi.spyOn(apiClient, "get").mockResolvedValue({ data: [] } as AxiosResponse);
     const post = vi.spyOn(apiClient, "post").mockResolvedValue({
       data: loginResponse("ADMIN"),
     } as AxiosResponse<LoginResponse>);

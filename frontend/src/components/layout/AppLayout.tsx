@@ -24,6 +24,7 @@ export function AppLayout() {
           <span>gather</span>
         </Link>
         <nav className="app-navigation" aria-label="Main navigation">
+          <Link to="/events">Explore events</Link>
           <Link to="/dashboard">
             {user?.role === "ADMIN" ? "Overview" : "My account"}
           </Link>
