@@ -1,0 +1,122 @@
+import {
+  Controller,
+  Get,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Test, TestingModule } from '@nestjs/testing';
+import { UserRole } from '@prisma/client';
+import { hash } from 'bcrypt';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { AuthenticatedUser } from '../src/auth/auth.types';
+import { CurrentUser } from '../src/auth/decorators/current-user.decorator';
+import { Roles } from '../src/auth/decorators/roles.decorator';
+import { PrismaService } from '../src/prisma/prisma.service';
+
+@Controller('test/authorization')
+class AuthorizationTestController {
+  @Get('me')
+  getMe(@CurrentUser() user: AuthenticatedUser) {
+    return { id: user.id, role: user.role };
+  }
+
+  @Get('admin')
+  @Roles(UserRole.ADMIN)
+  getAdmin() {
+    return { allowed: true };
+  }
+}
+
+describe('Authentication and authorization (e2e)', () => {
+  let app: INestApplication;
+  let jwtService: JwtService;
+  const prisma = { user: { create: jest.fn(), findUnique: jest.fn() } };
+
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+      controllers: [AuthorizationTestController],
+    })
+      .overrideProvider(PrismaService)
+      .useValue(prisma)
+      .compile();
+
+    app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api');
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
+    jwtService = moduleFixture.get(JwtService);
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  async function tokenFor(role: UserRole): Promise<string> {
+    return jwtService.signAsync({
+      sub: 'user-id',
+      email: 'person@example.com',
+      role,
+    });
+  }
+
+  it('keeps the health route public', async () => {
+    await request(app.getHttpServer()).get('/api').expect(200);
+  });
+
+  it('requires a valid bearer token for protected routes', async () => {
+    await request(app.getHttpServer())
+      .get('/api/test/authorization/me')
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .get('/api/test/authorization/me')
+      .set('Authorization', 'Bearer invalid-token')
+      .expect(401);
+  });
+
+  it('attaches the authenticated user and enforces admin-only access', async () => {
+    const userToken = await tokenFor(UserRole.USER);
+    const adminToken = await tokenFor(UserRole.ADMIN);
+
+    await request(app.getHttpServer())
+      .get('/api/test/authorization/me')
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200, { id: 'user-id', role: 'USER' });
+
+    await request(app.getHttpServer())
+      .get('/api/test/authorization/admin')
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .get('/api/test/authorization/admin')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(200, { allowed: true });
+  });
+
+  it('accepts the access token returned by login on a protected route', async () => {
+    const password = 'correct-horse-1';
+    prisma.user.findUnique.mockResolvedValueOnce({
+      id: 'user-id',
+      email: 'person@example.com',
+      passwordHash: await hash(password, 4),
+      role: UserRole.USER,
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+
+    const loginResponse = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: 'person@example.com', password })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/api/test/authorization/me')
+      .set('Authorization', `Bearer ${loginResponse.body.accessToken}`)
+      .expect(200, { id: 'user-id', role: 'USER' });
+  });
+});
