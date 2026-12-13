@@ -1,6 +1,12 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { EventDto } from './dto/event.dto';
 import { SearchEventsDto } from './dto/search-events.dto';
 
 @Injectable()
@@ -67,5 +73,63 @@ export class EventsService {
       where,
       orderBy: { startsAt: 'asc' },
     });
+  }
+
+  async create(input: EventDto) {
+    try {
+      return await this.prisma.event.create({ data: this.eventData(input) });
+    } catch (error) {
+      if (this.hasErrorCode(error, 'P2002')) {
+        throw new ConflictException(
+          'An event with this event code already exists',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async update(id: string, input: EventDto) {
+    try {
+      return await this.prisma.event.update({
+        where: { id, deletedAt: null },
+        data: this.eventData(input),
+      });
+    } catch (error) {
+      if (this.hasErrorCode(error, 'P2025')) {
+        throw new NotFoundException('Event not found');
+      }
+      if (this.hasErrorCode(error, 'P2002')) {
+        throw new ConflictException(
+          'An event with this event code already exists',
+        );
+      }
+      throw error;
+    }
+  }
+
+  async delete(id: string): Promise<void> {
+    const result = await this.prisma.event.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt: new Date() },
+    });
+    if (result.count === 0) {
+      throw new NotFoundException('Event not found');
+    }
+  }
+
+  private eventData(input: EventDto) {
+    return {
+      ...input,
+      startsAt: new Date(input.startsAt),
+    };
+  }
+
+  private hasErrorCode(error: unknown, code: string): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      error.code === code
+    );
   }
 }

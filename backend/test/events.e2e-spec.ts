@@ -1,11 +1,14 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { UserRole } from '../src/generated/prisma/enums';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 describe('Public events API (e2e)', () => {
   let app: INestApplication;
+  let jwtService: JwtService;
   const prisma = {
     user: { create: jest.fn(), findUnique: jest.fn() },
     event: {
@@ -31,6 +34,7 @@ describe('Public events API (e2e)', () => {
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true }),
     );
+    jwtService = moduleFixture.get(JwtService);
     await app.init();
   });
 
@@ -42,6 +46,34 @@ describe('Public events API (e2e)', () => {
     jest.clearAllMocks();
     prisma.event.findMany.mockResolvedValue([]);
   });
+
+  async function tokenFor(role: UserRole): Promise<string> {
+    return jwtService.signAsync({
+      sub: 'admin-id',
+      email: 'admin@example.com',
+      role,
+    });
+  }
+
+  const eventInput = {
+    eventCode: 'EVT-001',
+    name: 'Jazz Night',
+    venue: 'Main Hall',
+    category: 'concert',
+    startsAt: '2027-03-10T19:30:00.000Z',
+    ticketPrice: 50,
+    seatsAvailable: 20,
+  };
+
+  const eventRecord = {
+    id: '00000000-0000-4000-8000-000000000001',
+    ...eventInput,
+    startsAt: new Date(eventInput.startsAt),
+    ticketPrice: 50,
+    deletedAt: null,
+    createdAt: new Date('2026-12-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-12-01T00:00:00.000Z'),
+  };
 
   it('lists upcoming events publicly in start-time order', async () => {
     await request(app.getHttpServer()).get('/api/events').expect(200, []);
@@ -101,5 +133,173 @@ describe('Public events API (e2e)', () => {
       .query(query)
       .expect(400);
     expect(prisma.event.findMany).not.toHaveBeenCalled();
+  });
+
+  it('allows only an admin to create an event and returns the created event', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    const userToken = await tokenFor(UserRole.USER);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.create.mockResolvedValue(eventRecord);
+
+    await request(app.getHttpServer())
+      .post('/api/events')
+      .send(eventInput)
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/api/events')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send(eventInput)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(eventInput)
+      .expect(201, {
+        ...eventRecord,
+        startsAt: eventRecord.startsAt.toISOString(),
+        createdAt: eventRecord.createdAt.toISOString(),
+        updatedAt: eventRecord.updatedAt.toISOString(),
+      });
+
+    expect(prisma.event.create).toHaveBeenCalledWith({
+      data: { ...eventInput, startsAt: new Date(eventInput.startsAt) },
+    });
+  });
+
+  it.each([
+    ['a negative ticket price', { ticketPrice: -1 }],
+    ['a price with more than two decimals', { ticketPrice: 1.234 }],
+    ['a null ticket price', { ticketPrice: null }],
+    ['a blank ticket price', { ticketPrice: '   ' }],
+    ['a negative seat count', { seatsAvailable: -1 }],
+    ['a null seat count', { seatsAvailable: null }],
+    ['an invalid event date', { startsAt: 'not-a-date' }],
+    ['a blank event code', { eventCode: '   ' }],
+  ])('rejects event creation with %s', async (_description, override) => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+
+    await request(app.getHttpServer())
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ ...eventInput, ...override })
+      .expect(400);
+
+    expect(prisma.event.create).not.toHaveBeenCalled();
+  });
+
+  it('returns a conflict when an event code is already in use', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.create.mockRejectedValue({ code: 'P2002' });
+
+    const response = await request(app.getHttpServer())
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(eventInput)
+      .expect(409);
+
+    expect(response.body.message).toContain('event code');
+  });
+
+  it('allows only an admin to update an event', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    const userToken = await tokenFor(UserRole.USER);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.update.mockResolvedValue(eventRecord);
+
+    await request(app.getHttpServer())
+      .put('/api/events/00000000-0000-4000-8000-000000000001')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send(eventInput)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .put('/api/events/00000000-0000-4000-8000-000000000001')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(eventInput)
+      .expect(200);
+
+    expect(prisma.event.update).toHaveBeenCalledWith({
+      where: {
+        id: '00000000-0000-4000-8000-000000000001',
+        deletedAt: null,
+      },
+      data: { ...eventInput, startsAt: new Date(eventInput.startsAt) },
+    });
+  });
+
+  it('returns not found when updating an unknown or deleted event', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.update.mockRejectedValue({ code: 'P2025' });
+
+    await request(app.getHttpServer())
+      .put('/api/events/00000000-0000-4000-8000-000000000001')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(eventInput)
+      .expect(404);
+  });
+
+  it('returns a conflict when updating to another event code', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.update.mockRejectedValue({ code: 'P2002' });
+
+    await request(app.getHttpServer())
+      .put('/api/events/00000000-0000-4000-8000-000000000001')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(eventInput)
+      .expect(409);
+  });
+
+  it('rejects malformed event ids before querying the database', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+
+    await request(app.getHttpServer())
+      .put('/api/events/not-a-uuid')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(eventInput)
+      .expect(400);
+
+    expect(prisma.event.update).not.toHaveBeenCalled();
+  });
+
+  it('allows only an admin to delete an event and soft-deletes it', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    const userToken = await tokenFor(UserRole.USER);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.updateMany.mockResolvedValue({ count: 1 });
+
+    await request(app.getHttpServer())
+      .delete('/api/events/00000000-0000-4000-8000-000000000001')
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(403);
+
+    await request(app.getHttpServer())
+      .delete('/api/events/00000000-0000-4000-8000-000000000001')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(204);
+
+    expect(prisma.event.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: '00000000-0000-4000-8000-000000000001',
+        deletedAt: null,
+      },
+      data: { deletedAt: expect.any(Date) },
+    });
+  });
+
+  it('returns not found when deleting an unknown or already deleted event', async () => {
+    const adminToken = await tokenFor(UserRole.ADMIN);
+    prisma.user.findUnique.mockResolvedValue({ role: UserRole.ADMIN });
+    prisma.event.updateMany.mockResolvedValue({ count: 0 });
+
+    await request(app.getHttpServer())
+      .delete('/api/events/00000000-0000-4000-8000-000000000001')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(404);
   });
 });
