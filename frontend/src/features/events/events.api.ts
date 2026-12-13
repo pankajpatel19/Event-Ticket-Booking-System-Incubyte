@@ -1,5 +1,10 @@
 import { apiClient } from "../../lib/api-client";
-import type { EventApiRecord, EventFilters, EventItem } from "./events.types";
+import type {
+  EventApiRecord,
+  EventFilters,
+  EventItem,
+  EventMutationInput,
+} from "./events.types";
 
 function normalizeEvent(event: EventApiRecord): EventItem {
   const ticketPrice = Number(event.ticketPrice);
@@ -42,4 +47,34 @@ export async function searchUpcomingEvents(
 export async function getEventById(id: string): Promise<EventItem | null> {
   const events = await getUpcomingEvents();
   return events.find((event) => event.id === id) ?? null;
+}
+
+export async function createEvent(
+  input: EventMutationInput,
+): Promise<EventItem> {
+  const response = await apiClient.post<EventApiRecord>("/events", input);
+  return normalizeEvent(response.data);
+}
+
+export async function updateEvent(
+  id: string,
+  input: EventMutationInput,
+): Promise<EventItem> {
+  const response = await apiClient.put<EventApiRecord>(`/events/${id}`, input);
+  return normalizeEvent(response.data);
+}
+
+export async function deleteEvent(id: string): Promise<void> {
+  await apiClient.delete(`/events/${id}`);
+}
+
+export async function addEventSeats(
+  id: string,
+  seats: number,
+): Promise<EventItem> {
+  const response = await apiClient.post<EventApiRecord>(
+    `/events/${id}/add-seats`,
+    { seats },
+  );
+  return normalizeEvent(response.data);
 }

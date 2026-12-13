@@ -3,7 +3,7 @@ import { GuestRoute } from "./components/auth/GuestRoute";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import { RoleRoute } from "./components/auth/RoleRoute";
 import { AppLayout } from "./components/layout/AppLayout";
-import { AdminWorkspacePage } from "./features/auth/AdminWorkspacePage";
+import { AdminDashboardPage } from "./features/admin/AdminDashboardPage";
 import { AuthProvider } from "./features/auth/auth.context";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
@@ -29,7 +29,7 @@ function App() {
             <Route path="/dashboard" element={<EventsPage />} />
             <Route path="/bookings" element={<MyBookingsPage />} />
             <Route element={<RoleRoute role="ADMIN" />}>
-              <Route path="/admin" element={<AdminWorkspacePage />} />
+              <Route path="/admin" element={<AdminDashboardPage />} />
             </Route>
           </Route>
         </Route>

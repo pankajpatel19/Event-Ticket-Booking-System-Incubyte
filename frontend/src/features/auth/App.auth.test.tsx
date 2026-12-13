@@ -153,7 +153,7 @@ describe("frontend authentication flows", () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Admin workspace" }));
     expect(
-      await screen.findByRole("heading", { name: "Administrator workspace" }),
+      await screen.findByRole("heading", { name: "Event management" }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     expect(

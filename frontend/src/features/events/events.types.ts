@@ -13,6 +13,10 @@ export type EventItem = Omit<EventApiRecord, "ticketPrice"> & {
   ticketPrice: number;
 };
 
+export type EventMutationInput = Omit<EventApiRecord, "id" | "ticketPrice"> & {
+  ticketPrice: number;
+};
+
 export type EventFilters = {
   name?: string;
   venue?: string;
